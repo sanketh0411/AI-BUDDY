@@ -181,7 +181,24 @@ const registerUser = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Registration error:", error);
+        console.error("Registration error:", error.code || "", error.message);
+
+        if (
+            error.code === "42P01" ||
+            error.code === "ECONNREFUSED" ||
+            error.code === "ENOTFOUND" ||
+            error.code === "ETIMEDOUT"
+        ) {
+            return res.status(500).json({
+                message: "Database service is unavailable. Please try again later."
+            });
+        }
+
+        if (error.message && error.message.includes("OTP_SECRET")) {
+            return res.status(500).json({
+                message: "Server configuration error. Please contact support."
+            });
+        }
 
         return res.status(500).json({
             message: "Unable to send verification email. Please try again later."
@@ -473,6 +490,13 @@ const loginUser = async (req, res) => {
             });
         }
 
+        if (!process.env.JWT_SECRET) {
+            console.error("Login error: JWT_SECRET is missing");
+            return res.status(500).json({
+                message: "Server configuration error. Please contact support."
+            });
+        }
+
         // Include role in JWT
         const token = jwt.sign(
             {
@@ -499,7 +523,7 @@ const loginUser = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Login error:", error);
+        console.error("Login error:", error.code || "", error.message);
 
         return res.status(500).json({
             message: "Unable to log in. Please try again."

@@ -95,9 +95,10 @@ export default function Login() {
       }
 
     } catch (error) {
-      const errorMessage =
-        error.response?.data?.message ||
-        "Login failed. Please try again.";
+      const errorMessage = !error.response
+        ? "Unable to connect to the server. Please try again later."
+        : error.response?.data?.message ||
+          "Login failed. Please try again.";
 
       setMessage(errorMessage);
       toast.error(errorMessage);
